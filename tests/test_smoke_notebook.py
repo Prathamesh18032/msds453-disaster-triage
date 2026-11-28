@@ -1,10 +1,14 @@
+from datetime import datetime, timedelta
 import json
 from pathlib import Path
-import pytest
+from disaster_triage import accounting
 from disaster_triage.config import RunConfig
+from disaster_triage.constants import CUTOFF
 from disaster_triage.smoke import run_offline, resume_probe
 
-def test_complete_synthetic_recovery_and_export(tmp_path):
+def test_complete_synthetic_recovery_and_export(tmp_path, monkeypatch):
+    before_cutoff = datetime.fromisoformat(CUTOFF) - timedelta(minutes=1)
+    monkeypatch.setattr(accounting, "utc_now", lambda: before_cutoff)
     source = Path(__file__).resolve().parents[1]
     result = run_offline(RunConfig(), tmp_path, source)
     assert result["recovery_equivalent"] and result["bundle_roundtrips"] == 2

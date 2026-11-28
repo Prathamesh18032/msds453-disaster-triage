@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Disaster Triage Desk</title>
+  <link rel="stylesheet" href="/desk.css">
+  <script src="/desk.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#inbox-heading">Skip to inbox</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div class="brand-copy">Disaster Triage Desk<small>MSDS 453 · Humanitarian NLP</small></div>
+      </div>
+      <div class="topbar-actions">
+        <span class="model-state" id="model-state" data-state="connecting"><span aria-hidden="true"></span><span id="model-status">Connecting to model</span></span>
+        <button class="button button-light evidence-trigger" id="open-evidence" type="button">Study evidence</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="hero" aria-labelledby="hero-heading">
+      <div class="hero-copy">
+        <p class="eyebrow"><span aria-hidden="true"></span> Fictional flood exercise</p>
+        <h1 id="hero-heading">Riverbend response desk</h1>
+        <p>Read incoming updates, review DistilBERT’s suggestions, and route messages to the right relief desk.</p>
+        <button class="button button-hero" id="run-exercise" type="button">Run exercise triage</button>
+      </div>
+    </section>
+
+    <div class="service-error" id="service-error" hidden>
+      <p id="service-error-text" role="alert"></p>
+      <button class="button button-light" id="retry-model" type="button">Check model</button>
+    </div>
+
+    <section class="summary" aria-label="Exercise counts">
+      <dl>
+        <div class="metric"><dt>Messages in exercise</dt><dd id="total-count">0</dd></div>
+        <div class="metric metric-review"><dt>Needs review</dt><dd id="review-count">0</dd></div>
+        <div class="metric metric-forwarded"><dt>Forwarded</dt><dd id="forwarded-count">0</dd></div>
+      </dl>
+    </section>
+
+    <div class="desk" id="desk">
+      <nav class="queue-rail" aria-label="Message queues">
+        <h2>Queues</h2>
+        <button class="queue-button" type="button" data-queue="all" aria-pressed="true"><span class="queue-icon" aria-hidden="true">▤</span> All messages <span class="queue-count" data-count="all">0</span></button>
+        <button class="queue-button" type="button" data-queue="unclassified" aria-pressed="false"><span class="queue-icon" aria-hidden="true">◷</span> Unclassified <span class="queue-count" data-count="unclassified">0</span></button>
+        <button class="queue-button" type="button" data-queue="review" aria-pressed="false"><span class="queue-icon" aria-hidden="true">◇</span> Needs review <span class="queue-count" data-count="review">0</span></button>
+        <button class="queue-button" type="button" data-queue="forwarded" aria-pressed="false"><span class="queue-icon" aria-hidden="true">✓</span> Forwarded <span class="queue-count" data-count="forwarded">0</span></button>
+        <div class="destination-rail">
+          <h2>Destination desks</h2>
+          <div id="destination-queues"></div>
+        </div>
+        <div class="queue-bottom">
+          <button class="reset-button" id="open-reset" type="button">Reset exercise</button>
+        </div>
+      </nav>
+
+      <section class="inbox" aria-labelledby="inbox-heading">
+        <div class="pane-header">
+          <div><h2 id="inbox-heading" tabindex="-1">Message inbox</h2><p id="inbox-context">Fictional reports from Riverbend</p></div>
+          <button class="button button-primary" id="open-compose" type="button"><span class="plus" aria-hidden="true"></span> New message</button>
+        </div>
+        <div class="filters">
+          <label class="search-field"><span class="search-icon" aria-hidden="true"></span><span class="sr-only">Search messages</span><input id="search" type="search" placeholder="Search messages"></label>
+          <label class="select-field"><span class="sr-only">Filter by category</span><select id="category-filter"><option value="">All categories</option></select></label>
+        </div>
+        <div class="list-meta"><span id="list-count"></span><span id="inference-indicator" hidden><span class="spinner" aria-hidden="true"></span> Classifying</span></div>
+        <ul class="messages" id="messages" aria-label="Filtered messages"></ul>
+      </section>
+
+      <section class="inspector" aria-label="Selected message" id="inspector"></section>
+    </div>
+    <section class="activity" aria-labelledby="activity-heading">
+      <h2 id="activity-heading">Recent handoffs</h2>
+      <ul id="handoff-activity"></ul>
+    </section>
+  </main>
+
+  <dialog id="compose-dialog" aria-labelledby="compose-title">
+    <form id="compose-form">
+      <div class="dialog-heading"><h2 id="compose-title">New message</h2><button class="icon-button" type="button" data-close aria-label="Close">×</button></div>
+      <p>Write an invented English disaster update for this exercise.</p>
+      <label class="text-label" for="message-text">Message text</label>
+      <textarea id="message-text" rows="5" maxlength="600" required placeholder="e.g. The Pine Street shelter needs drinking water by this evening." autofocus></textarea>
+      <p class="character-count" id="character-count">0 of 600 characters</p>
+      <p class="form-error" id="compose-error" role="alert" hidden></p>
+      <div class="dialog-actions"><button class="button button-light" type="button" data-close>Cancel</button><button class="button button-primary" id="submit-message" type="submit">Classify message</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="forward-dialog" aria-labelledby="forward-title">
+    <form id="forward-form">
+      <div class="dialog-heading"><h2 id="forward-title">Confirm handoff</h2><button class="icon-button" type="button" data-close aria-label="Close">×</button></div>
+      <p id="forward-summary"></p>
+      <p>This handoff stays in the Riverbend exercise.</p>
+      <div class="dialog-actions"><button class="button button-light" type="button" data-close>Cancel</button><button class="button button-primary" type="submit">Confirm forwarding</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="reset-dialog" aria-labelledby="reset-title">
+    <form id="reset-form">
+      <div class="dialog-heading"><h2 id="reset-title">Reset exercise?</h2><button class="icon-button" type="button" data-close aria-label="Close">×</button></div>
+      <p>Restore the original fictional inbox and clear the exercise’s predictions, additions, and handoffs.</p>
+      <div class="dialog-actions"><button class="button button-light" type="button" data-close>Cancel</button><button class="button button-primary" type="submit">Reset exercise</button></div>
+    </form>
+  </dialog>
+
+  <dialog class="evidence-dialog" id="evidence-dialog" aria-labelledby="evidence-title">
+    <div class="dialog-heading"><h2 id="evidence-title">Study evidence</h2><button class="icon-button" type="button" data-close aria-label="Close">×</button></div>
+    <p>The historical study used the seed-42 DistilBERT checkpoint and its frozen nominal 20% review policy. The model name above identifies the active preview. The coordinator decides how to act on each message.</p>
+    <div class="evidence-grid">
+      <div><strong>0.670</strong><span>DistilBERT macro-F1, three-seed mean</span></div>
+      <div><strong>0.595</strong><span>TF-IDF and logistic regression macro-F1</span></div>
+    </div>
+    <p class="evidence-caption">Held-out evaluation on 7,595 historical messages across three disaster events</p>
+    <h3>Why every message stays visible</h3>
+    <p>The seed-42 policy flagged 1,327 messages for extra review, including 68 requests. Another 54 actual requests received a different category above the threshold. These are historical simulation results.</p>
+  </dialog>
+
+  <div class="toast" id="toast" hidden><span class="toast-mark" aria-hidden="true">✓</span><span id="toast-text"></span><button type="button" id="toast-undo" hidden>Undo</button><button type="button" id="toast-dismiss" class="toast-dismiss" aria-label="Dismiss notification">×</button></div>
+  <p id="announcement" class="sr-only" role="status" aria-live="polite"></p>
+</body>
+</html>

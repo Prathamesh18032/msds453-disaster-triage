@@ -30,7 +30,11 @@ defaults to setup and keeps recovery archives private. The
 [study evidence renderer](docs/study-evidence.md) turns saved model-selection
 aggregates into reproducible tables and figures on the CPU.
 
-Both partners accepted the scientific contract on November 18. CI and application APIs are not configured.
+Both partners accepted the scientific contract on November 18. The
+[Disaster Triage Desk](docs/triage-desk.md) is a local model-backed drill for
+classifying invented messages and confirming simulated team handoffs. The
+[independent context pilot](docs/context-pilot.md) adds a separate local workflow
+for reviewed contrast pairs, bounded training, and opt-in candidate evaluation.
 
 ## Layout
 

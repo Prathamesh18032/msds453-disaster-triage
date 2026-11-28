@@ -79,6 +79,31 @@ def main(argv=None):
             step.add_argument("--source-root", type=Path)
         if action in ("final", "verify"):
             step.add_argument("--readiness-sha256", required=True)
+    demo = sub.add_parser("demo", help="open the local Disaster Triage Desk")
+    demo_actions = demo.add_subparsers(dest="demo_action", required=True)
+    serve = demo_actions.add_parser("serve", help="serve the prototype on this computer")
+    serve.add_argument("--root", type=Path, default=Path.cwd(), help="root containing the accepted private assets")
+    serve.add_argument("--port", type=int, default=8765)
+    serve.add_argument("--candidate", help="private context candidate bundle directory relative to the root")
+    serve.add_argument("--candidate-sha256")
+    context = sub.add_parser("context", help="separate offline DistilBERT context follow-up")
+    actions = context.add_subparsers(dest="context_action", required=True)
+    for name in ("prepare", "validate", "train", "evaluate"):
+        action = actions.add_parser(name)
+        action.add_argument("--root", type=Path, default=Path.cwd())
+        action.add_argument("--experiment", required=True)
+        if name != "prepare":
+            action.add_argument("--manifest-sha256", required=True)
+        else:
+            action.add_argument("--draft", action="store_true", help="verify draft counts and prepare the original sample")
+        if name == "train":
+            action.add_argument("--run", choices=("control", "context200", "context400", "repeat"), required=True)
+            action.add_argument("--selection-sha256")
+        if name == "evaluate":
+            action.add_argument("--stage", choices=("select", "lock", "final"), required=True)
+            action.add_argument("--selection-sha256")
+            action.add_argument("--lock-sha256")
+            action.add_argument("--final-seal-sha256")
     evidence = sub.add_parser("evidence", help="render verified study aggregates")
     evidence_actions = evidence.add_subparsers(dest="evidence_action", required=True)
     render = evidence_actions.add_parser("render")
@@ -92,6 +117,46 @@ def main(argv=None):
     render.add_argument("--final-manifest", type=Path, help="Slice 8 final manifest.json")
     render.add_argument("--final-manifest-sha256")
     args = parser.parse_args(argv)
+    if args.command == "context":
+        from .context_data import ContextError
+        from .context_pilot import command as context_command
+        from .evaluation_lock import EvaluationError
+
+        try:
+            result = context_command(args)
+        except KeyboardInterrupt:
+            return 130
+        except (ContextError, EvaluationError) as error:
+            print(str(error), file=sys.stderr)
+            return 1
+        except (ValueError, RuntimeError, OSError, TypeError, KeyError, EOFError, ImportError) as error:
+            print(f"Context operation failed ({type(error).__name__}). Check local inputs and the follow-up ledger.",
+                  file=sys.stderr)
+            return 1
+        print(json.dumps(result, indent=2))
+        return 0
+    if args.command == "demo":
+        from .demo import serve_demo
+
+        if not 0 <= args.port <= 65535:
+            parser.error("demo port must be between 0 and 65535")
+        if (args.candidate is None) != (args.candidate_sha256 is None):
+            parser.error("demo candidate selection requires both --candidate and --candidate-sha256")
+        try:
+            if args.candidate is None:
+                serve_demo(args.root, args.port)
+            else:
+                serve_demo(args.root, args.port, candidate=args.candidate, candidate_sha256=args.candidate_sha256)
+        except KeyboardInterrupt:
+            return 130
+        except OSError:
+            print("Unable to start the local demo. Check the port and required local assets.",
+                  file=sys.stderr)
+            return 1
+        except (ValueError, RuntimeError, TypeError, KeyError, ImportError, EOFError):
+            print("The candidate bundle could not be verified against its local model and policy.", file=sys.stderr)
+            return 1
+        return 0
     if args.command == "evidence":
         from .evidence import EvidenceError, render_evidence
 
