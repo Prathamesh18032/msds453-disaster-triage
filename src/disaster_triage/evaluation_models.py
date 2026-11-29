@@ -68,12 +68,27 @@ def open_predictor(campaign, run, model_directory, backend):
 
         return predict
 
-    import torch
-
-    from .transformer import distilbert_assets, encode_role, infer
+    from .transformer import encode_role, infer
 
     config = campaign.checked_json(*run["parents"]["training_config"])
     checkpoint = campaign.checked_file(*run["parents"]["checkpoint"])
+    tokenizer, model, device = load_distilbert(run, config, checkpoint, model_directory, backend)
+
+    def predict(texts, check):
+        check()
+        encoded, _ = encode_role(tokenizer, list(texts))
+        return infer(model, tokenizer, encoded, range(len(encoded)), BATCH, device,
+                     check_deadline=check)
+
+    return predict
+
+
+def load_distilbert(run, config, checkpoint, model_directory, backend):
+    """Restore the selected checkpoint after the caller verifies its file digests."""
+    import torch
+
+    from .transformer import distilbert_assets
+
     state = torch.load(checkpoint, map_location="cpu", weights_only=True)
     if (state["schema_version"] != 1 or state["compatibility"] != config
             or state["progress"]["epoch"] != run["epoch"]
@@ -86,14 +101,7 @@ def open_predictor(campaign, run, model_directory, backend):
     if any(state["model"][key].dtype != value.dtype for key, value in current.items()):
         raise ValueError("selected checkpoint model dtype mismatch")
     model.load_state_dict(state["model"], strict=True)
-
-    def predict(texts, check):
-        check()
-        encoded, _ = encode_role(tokenizer, list(texts))
-        return infer(model, tokenizer, encoded, range(len(encoded)), BATCH, device,
-                     check_deadline=check)
-
-    return predict
+    return tokenizer, model, device
 
 
 def ordered_text(records, rows, role, family):
