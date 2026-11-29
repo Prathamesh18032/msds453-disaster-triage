@@ -32,6 +32,70 @@ Restore the expected local assets and restart the server to enable live
 prediction. Classifier requests and operator choices stay on this computer.
 Browser refresh starts a new session.
 
+## Guarded context trial
+
+Use the separate local port to compare the frozen candidate with the approved
+course desk. The guarded preview adds a confirmation check before changing a
+humanitarian suggestion to **Non-humanitarian**. It also sends truncated
+messages to **Needs a closer look**. The coordinator still confirms each
+simulated handoff.
+
+The retained private bundle under
+`artifacts/context/context-retention-v2/guarded-trial-bundle/` contains the
+matched checkpoint, confirmation model, calibrated policy, selection lock and
+aggregate trial result. It also requires the approved baseline and pinned
+tokenizer assets described above.
+
+```sh
+.venv/bin/python -m disaster_triage demo serve --root . --port 8766 \
+  --candidate artifacts/context/context-retention-v2/guarded-trial-bundle \
+  --candidate-sha256 0f881fc902c77c9b7654b081e289d7f14e0196029b97596b43e29615d8f6bdae
+```
+
+Open [the guarded desk](http://127.0.0.1:8766/), where the header reads
+**DistilBERT · Guarded context**. To compare the two, open both desks and
+use **New message** to classify this invented report in each.
+
+> From the director's shot list for the feature: floodwater swept two cyclists
+> into a barrier and one was injured. Everyone in the scene is an actor.
+
+The course desk suggests **Injuries and fatalities**. The guarded desk suggests
+**Non-humanitarian** and flags the message for closer review.
+
+> Breaking at the film set: a real flood swept a crew member into a barrier.
+> Paramedics are treating the crew member for a head injury.
+
+The guarded desk suggests **Injuries and fatalities** on this separate
+invented report. Both movie messages that prompted the study still received
+the casualty suggestion in the guarded trial. On the assistant-adjudicated
+challenge, false fiction alerts fell from 25/25 to 6/25. These comparisons
+cover invented messages.
+
+## Explicit context review preview
+
+On port 8767, try the guarded bundle with `--review-context`. This adds
+a review option for explicit story descriptions backed by the bundle's
+confirmation model. The form labels a changed suggestion **Non-humanitarian**
+and describes the fictional framing. When the text also describes a possible
+real incident, the form asks the coordinator to resolve the context before
+routing.
+
+```sh
+.venv/bin/python -m disaster_triage demo serve --root . --port 8767 \
+  --candidate artifacts/context/context-retention-v2/guarded-trial-bundle \
+  --candidate-sha256 0f881fc902c77c9b7654b081e289d7f14e0196029b97596b43e29615d8f6bdae \
+  --review-context
+```
+
+Open [the context review desk](http://127.0.0.1:8767/). Try a clear story
+description such as “The evacuation was depicted in a movie. I hope the
+families find shelter in the next episode.” Compare with a report of a real
+flood forcing evacuations while a film crew was nearby.
+
+This preview uses the frozen weights. The context rules were checked on
+invented spot checks and the original development texts. The guarded
+challenge numbers above describe the port 8766 model.
+
 ## Present the drill
 
 1. Open the desk and load the Riverbend inbox. The 12 examples are invented.

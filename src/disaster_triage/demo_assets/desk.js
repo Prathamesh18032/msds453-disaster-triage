@@ -241,7 +241,8 @@ function renderInspector(animateHandoff = false) {
 
   const prediction = item.prediction;
   const suggestion = element("section", "suggestion");
-  suggestion.append(element("h3", "", "Model suggestion"));
+  suggestion.append(element("h3", "",
+    prediction?.context_reason === "fiction_context" ? "Context suggestion" : "Model suggestion"));
   if (!prediction) {
     const note = ready
       ? "Classify this message or choose its category manually."
@@ -256,16 +257,27 @@ function renderInspector(animateHandoff = false) {
     }
   } else {
     suggestion.append(element("p", "suggestion-category", categories[prediction.category][0]));
-    const confidence = element("div", "confidence");
-    const confidenceLabel = element("div", "confidence-label");
-    confidenceLabel.append(element("span", "", "Calibrated category confidence"), element("strong", "", percent.format(prediction.confidence)));
-    const bar = element("progress");
-    bar.max = 1;
-    bar.value = prediction.confidence;
-    bar.setAttribute("aria-label", "Calibrated category confidence");
-    confidence.append(confidenceLabel, bar);
-    suggestion.append(confidence);
-    if (prediction.needs_review) suggestion.append(element("p", "review-note", "Below the review threshold. Read the full message before deciding."));
+    if (prediction.confidence !== null) {
+      const confidence = element("div", "confidence");
+      const confidenceLabel = element("div", "confidence-label");
+      confidenceLabel.append(element("span", "", "Calibrated category confidence"), element("strong", "", percent.format(prediction.confidence)));
+      const bar = element("progress");
+      bar.max = 1;
+      bar.value = prediction.confidence;
+      bar.setAttribute("aria-label", "Calibrated category confidence");
+      confidence.append(confidenceLabel, bar);
+      suggestion.append(confidence);
+    }
+    if (prediction.needs_review) {
+      let note = prediction.truncated ? "Read the full message before deciding."
+        : "Below the review threshold. Read the full message before deciding.";
+      if (prediction.context_reason === "fiction_context") {
+        note = "Explicit fictional framing. Confirm the category before routing.";
+      } else if (prediction.context_reason === "context_unclear") {
+        note = "Check whether this describes a story or a real incident before deciding.";
+      }
+      suggestion.append(element("p", "review-note", note));
+    }
     if (prediction.truncated) suggestion.append(element("p", "suggestion-note", "The model processed a truncated version of this message."));
   }
   inspector.append(suggestion);
@@ -407,8 +419,11 @@ async function checkModel() {
     }
     ready = true;
     state.dataset.state = "ready";
-    statusText.textContent = data.model === "DistilBERT · Context pilot" ? data.model : "Model ready";
-    if (typeof data.model === "string") state.title = data.model;
+    statusText.textContent = "Model ready";
+    if (typeof data.model === "string") {
+      state.title = data.model;
+      if (data.model !== "DistilBERT · Seed 42") statusText.textContent = data.model;
+    }
     byId("service-error").hidden = true;
     const oldFilter = categoryFilter.value;
     categoryFilter.replaceChildren();
@@ -427,6 +442,17 @@ async function checkModel() {
   }
 }
 
+function validPrediction(result) {
+  if (!result || !availableLabels.includes(result.category) ||
+      typeof result.needs_review !== "boolean" || typeof result.truncated !== "boolean") return false;
+  const scored = Number.isFinite(result.confidence) && result.confidence >= 0 && result.confidence <= 1;
+  if (result.context_reason === "fiction_context") {
+    return result.needs_review && result.category === "not_humanitarian" && result.confidence === null;
+  }
+  if (result.context_reason === "context_unclear") return result.needs_review && scored;
+  return result.context_reason === undefined && scored;
+}
+
 async function predict(messages) {
   const data = await request("/api/predict", {
     method: "POST",
@@ -434,9 +460,7 @@ async function predict(messages) {
     body: JSON.stringify({messages}),
   });
   if (!Array.isArray(data.predictions) || data.predictions.length !== messages.length ||
-      data.predictions.some(result => !result || !availableLabels.includes(result.category) ||
-        !Number.isFinite(result.confidence) || result.confidence < 0 || result.confidence > 1 ||
-        typeof result.needs_review !== "boolean" || typeof result.truncated !== "boolean")) {
+      data.predictions.some(result => !validPrediction(result))) {
     throw new Error("The local model did not return a complete set of predictions. Try again.");
   }
   return data.predictions;

@@ -86,6 +86,8 @@ def main(argv=None):
     serve.add_argument("--port", type=int, default=8765)
     serve.add_argument("--candidate", help="private context candidate bundle directory relative to the root")
     serve.add_argument("--candidate-sha256")
+    serve.add_argument("--review-context", action="store_true",
+                       help="enable explicit-fiction review on a guarded candidate")
     context = sub.add_parser("context", help="separate offline DistilBERT context follow-up")
     actions = context.add_subparsers(dest="context_action", required=True)
     for name in ("prepare", "validate", "train", "evaluate"):
@@ -142,11 +144,15 @@ def main(argv=None):
             parser.error("demo port must be between 0 and 65535")
         if (args.candidate is None) != (args.candidate_sha256 is None):
             parser.error("demo candidate selection requires both --candidate and --candidate-sha256")
+        if args.review_context and args.candidate is None:
+            parser.error("--review-context requires a guarded candidate bundle")
         try:
             if args.candidate is None:
                 serve_demo(args.root, args.port)
             else:
-                serve_demo(args.root, args.port, candidate=args.candidate, candidate_sha256=args.candidate_sha256)
+                context_options = {"review_context": True} if args.review_context else {}
+                serve_demo(args.root, args.port, candidate=args.candidate,
+                           candidate_sha256=args.candidate_sha256, **context_options)
         except KeyboardInterrupt:
             return 130
         except OSError:

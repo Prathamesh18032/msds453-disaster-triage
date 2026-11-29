@@ -360,6 +360,10 @@ def open_candidate(root, bundle, expected):
     root = Path(root).resolve()
     directory = private_at(root, bundle)
     manifest = checked_json(private_at(root, (directory / "bundle.json").relative_to(root)), expected)
+    if manifest.get("schema_version") == 2:
+        from .guarded_demo import open_guarded_candidate
+
+        return open_guarded_candidate(root, directory, manifest)
     files = manifest["files"]
     if (manifest["schema_version"] != 1 or manifest["model_revision"] != MODEL_REVISION
             or manifest["labels"] != list(LABELS) or files.keys() != set(PACKAGE)):

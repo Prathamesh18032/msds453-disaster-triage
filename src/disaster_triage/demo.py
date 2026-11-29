@@ -53,6 +53,18 @@ def suggestions(logits, truncated, temperature, threshold, *, review_truncated=F
     return results
 
 
+def encode_demo_messages(tokenizer, messages):
+    from .transformer import encode_role
+
+    texts = [text_views(message)[1] for message in messages]
+    encoded, truncated = [], []
+    for text in texts:
+        inputs, count = encode_role(tokenizer, [text])
+        encoded.extend(inputs)
+        truncated.append(count > 0)
+    return texts, encoded, truncated
+
+
 @dataclass(frozen=True)
 class DemoPredictor:
     tokenizer: object
@@ -63,14 +75,9 @@ class DemoPredictor:
     review_truncated: bool = False
 
     def predict(self, messages):
-        from .transformer import encode_role, infer
+        from .transformer import infer
 
-        encoded, truncated = [], []
-        for message in messages:
-            model_text = text_views(message)[1]
-            inputs, count = encode_role(self.tokenizer, [model_text])
-            encoded.extend(inputs)
-            truncated.append(count > 0)
+        _, encoded, truncated = encode_demo_messages(self.tokenizer, messages)
         logits = infer(self.model, self.tokenizer, encoded, range(len(encoded)), BATCH, self.device)
         return suggestions(logits, truncated, self.temperature, self.threshold,
                            review_truncated=self.review_truncated)
@@ -246,13 +253,22 @@ class DemoHandler(BaseHTTPRequestHandler):
         self._json(HTTPStatus.OK, {"predictions": predictions})
 
 
-def serve_demo(root, port, *, candidate=None, candidate_sha256=None):
+def serve_demo(root, port, *, candidate=None, candidate_sha256=None, review_context=False):
+    if review_context and candidate is None:
+        raise ValueError("Context review requires a guarded candidate bundle.")
     model_name = MODEL
     if candidate is not None:
         from .context_evaluation import open_candidate
 
         predictor = open_candidate(root, candidate, candidate_sha256)
-        model_name = "DistilBERT · Context pilot"
+        if review_context:
+            from dataclasses import replace
+            from .guarded_demo import GuardedPredictor
+
+            if not isinstance(predictor, GuardedPredictor):
+                raise ValueError("Context review requires a guarded candidate bundle.")
+            predictor = replace(predictor, context_review=True)
+        model_name = getattr(predictor, "display_name", "DistilBERT · Context pilot")
     else:
         try:
             predictor = open_demo_predictor(root)
