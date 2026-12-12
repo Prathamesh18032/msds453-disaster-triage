@@ -1,112 +1,69 @@
 # Reliable Humanitarian Message Classification Across Unseen Natural Disasters
 
-Public code and technical documentation repository for the MSDS 453 disaster-message classification project.
-The research direction is humanitarian information classification on unfamiliar disaster
-events, with attention to rare categories and confidence-based human review.
+This MSDS 453 project studies how well NLP models classify humanitarian messages
+from disaster events they have never seen. It compares a TF-IDF logistic
+regression baseline with DistilBERT and evaluates confidence-based human review.
 
-**Current state: local CPU classical baselines and development selection are available.**
-The installable package provides strict configuration, provenance, FP32 weighted-loss
-accumulation, checkpoint recovery, attempt accounting and prediction-bundle v1.
-See [Kaggle start-here instructions](docs/kaggle-start-here.md),
-[runtime setup and handoff](docs/runtime-foundation.md) and the unchanged scientific
-[execution contract](docs/execution-contract.md). Actual device/model verification
-evidence is recorded separately. Returned Kaggle verify/resume archives have now
-passed technical review, including both independent workers and four recovered probes.
-See the dated status in the runtime guide; research handling/feasibility remain later gates.
-The local preparation pipeline validates the immutable archive, generates a bounded
-offline human audit, and can publish/independently verify data and role manifests
-after completed decisions. See [data preparation and review instructions](docs/data-preparation.md).
-The owner approved the 500-row review. The [accepted local data freeze](docs/data-freeze.md)
-contains 43,393 eligible rows after 16 cross-event duplicate removals; independent
-reconstruction and installed-wheel repeatability pass. The [CPU evaluation engine](docs/evaluation.md)
-scores v1 prediction bundles and fits development review policies. The
-[classical runner](docs/classical-baselines.md) fits the majority reference and the
-declared TF-IDF/logistic regression grid on the local CPU. The evaluator also supports the locked Slice 8 campaign, including saved
-review policies and final-test replay. CrisisBench remains future work.
-The [DistilBERT runner](docs/transformer-execution.md) prepares the private
-train/selection handoff, measures a pilot, and runs the bounded screening and
-repeat schedule when its measured forecast fits. The cleared Kaggle notebook
-defaults to setup and keeps recovery archives private. The
-[study evidence renderer](docs/study-evidence.md) turns saved model-selection
-aggregates into reproducible tables and figures on the CPU.
+## Held-out results
 
-Both partners accepted the scientific contract on November 18. The
-[Disaster Triage Desk](docs/triage-desk.md) is a local model-backed drill for
-classifying invented messages and confirming simulated team handoffs. The
-[independent context pilot](docs/context-pilot.md) adds a separate local workflow
-for reviewed contrast pairs, bounded training, and opt-in candidate evaluation.
+The final HumAID test set pooled 7,595 messages from three events held out in
+full: Cyclone Idai, the Puebla earthquake, and Hurricane Matthew. Macro-F1 uses
+the same ten categories for each model.
 
-## Layout
+| Model | Pooled macro-F1 |
+|---|---:|
+| DistilBERT (mean across three seeds) | 0.6703 |
+| TF-IDF + logistic regression | 0.5946 |
+| Majority-class reference | 0.0590 |
+
+The frozen confidence thresholds deferred 17.5–18.2% of test messages to
+simulated review at the nominal 20% setting across the three DistilBERT runs.
+See the [data freeze](docs/data-freeze.md) for the event split and the
+[held-out evidence guide](docs/study-evidence.md#held-out-aggregates) for the
+evaluation outputs. The submitted notebook pins the
+[implementation revision](https://github.com/Prathamesh18032/msds453-disaster-triage/tree/79d180b978f1d972f621b382c6483b3b200d2944).
+
+## Quick start
+
+Clone the public repository and run the file, link, and notebook checks with
+Python 3 and Git:
+
+```sh
+git clone https://github.com/Prathamesh18032/msds453-disaster-triage.git
+cd msds453-disaster-triage
+python3 scripts/verify_repository.py
+```
+
+Follow the [Python 3.12 setup](docs/runtime-foundation.md#environment) to install
+the pinned dependencies and run `make check` and `make test`. The test suite and
+the [CPU evaluation walkthrough](docs/evaluation.md#cpu-walkthrough-with-invented-rows)
+use synthetic data. The [Disaster Triage Desk](docs/triage-desk.md) demonstrates
+manual routing and simulated handoffs with fictional messages. Automated
+suggestions in the desk require the retained local model and confidence policy.
+
+## Project layout
 
 | Location | Purpose |
 |---|---|
-| `docs/` | Self-contained technical study and prediction-bundle contract |
-| `src/disaster_triage/` | Execution primitives, audited data preparation, verified roles, classical baselines, and bundle evaluation |
-| `tests/` | Offline tests with inline synthetic fixtures |
-| `configs/` | Strict synthetic configuration and gated research template |
-| `notebooks/` | Cleared execution, runtime-verification, and study evidence notebooks |
-| `scripts/` | Repository, notebook-execution and code-only handoff checks |
-| `data/raw/`, `data/processed/`, `data/derived/` | Local research data, ignored by Git |
-| `artifacts/` | Local weights, predictions, metrics, and figures, ignored by Git |
-| `.cache/` | Local caches, ignored by Git |
+| `src/disaster_triage/` | Data preparation, training, evaluation, and the triage desk |
+| `tests/` | Offline tests with synthetic fixtures |
+| `configs/` | Synthetic configuration and gated research template |
+| `notebooks/` | Runtime verification, training workflow, and evidence rendering |
+| `scripts/` | Repository checks, notebook execution, and research handoff tools |
 
-The ignored storage directories are created only when needed. This repository must
-work independently of other local repositories. Course prompts, rubrics, milestone
-tracking, submission records, and report prose belong in the separate coursework
-workspace and are not included here.
+## Technical guides
 
-## Authenticate and clone
+- [Study design and evaluation contract](docs/execution-contract.md)
+- [Data preparation and audit](docs/data-preparation.md)
+- [Classical baselines](docs/classical-baselines.md) and [DistilBERT training](docs/transformer-execution.md)
+- [Kaggle runtime setup](docs/kaggle-start-here.md)
+- [Evidence notebooks, tables, and figures](docs/study-evidence.md)
+- [Context-classification pilot](docs/context-pilot.md)
 
-This repository is intentionally public, so cloning does not require collaborator
-access. Pushing feature branches requires the owner to grant write access. Each
-collaborator should confirm a successful clone and their own author identity; GitHub
-permission alone does not establish a working local clone.
-Install Git and GitHub CLI, then authenticate your own GitHub account if needed:
+## Data and contributing
 
-```sh
-gh auth login --hostname github.com --web
-gh api user --jq .login
-```
-
-From your chosen parent directory, clone using HTTPS without embedding a token:
-
-```sh
-git -c credential.helper= -c 'credential.helper=!gh auth git-credential' clone https://github.com/Prathamesh18032/msds453-disaster-triage.git
-cd msds453-disaster-triage
-git config --local credential.helper ''
-git config --local --add credential.helper '!gh auth git-credential'
-git config --local pull.ff only
-git config --local fetch.prune true
-git config --local user.name 'YOUR NAME'
-git config --local user.email 'YOUR VERIFIED GITHUB OR NOREPLY EMAIL'
-```
-
-Use your own author identity. These Git settings apply only to this clone. Credentials
-stay in your authenticated GitHub CLI session, never in a remote URL or tracked file.
-You may use an existing trusted HTTPS credential manager instead of the CLI helper.
-Use the pinned Python 3.12 setup in [runtime instructions](docs/runtime-foundation.md).
-
-## Data and artifacts
-
-Use ignored local storage under the applicable source terms. Follow the
-[execution contract](docs/execution-contract.md) for the later one-time immutable
-archive transfer/hash verification, fixed scientific policy and prediction-bundle v1.
-Runtime scripts must use this repository's own data paths.
-Record source URLs, versions, acquisition dates, hashes, rights, transformations, and
-split decisions before experiments. Preserve retained raw snapshots unchanged.
-Git exclusions apply regardless of repository visibility: keep source text,
-derivatives, credentials, weights, caches, and generated outputs outside Git.
-Track only reviewed code, nonsensitive configuration, synthetic tests, and technical
-documentation. Do not point scripts at a neighboring coursework repository.
-
-## Collaboration and checks
-
-Read [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md) before changes.
-Work on descriptive `feature/<task>` branches without a `codex` prefix and submit
-pull requests into `main`. Branch protections and CI are deferred, so this is currently a
-documented collaboration policy. Issues are enabled and the wiki is disabled.
-
-Review changes with `git status --short`, `git diff --check`, and `git diff --cached`
-before committing. Run make check and make test using the project environment; see the
-[runtime verification guide](docs/runtime-foundation.md) for notebook and integration checks.
-No open-source license has been assigned.
+Research data, credentials, model weights, caches, and generated outputs
+belong in ignored local storage. The [execution contract](docs/execution-contract.md)
+documents the data terms, scientific policy, and prediction bundle format.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the review workflow and validation
+checks.
