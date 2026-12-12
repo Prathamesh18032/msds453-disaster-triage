@@ -1,11 +1,10 @@
 # Contributing
 
-This is an intentionally public research implementation repository containing code,
-synthetic examples and technical documentation. Set up authentication and your own
-commit identity using the [README](README.md). Read the self-contained
-[execution contract](docs/execution-contract.md) before implementation or evaluation.
-Collaborators confirm their clone/workflow and contract acceptance separately from
-GitHub write permission.
+This public repository contains the implementation, synthetic examples, and
+technical documentation. Follow the [README](README.md#quick-start) for setup and
+the [execution contract](docs/execution-contract.md) for study and evaluation
+requirements. To push a branch, authenticate with a GitHub account that has write
+access. Configure your name and a verified or GitHub noreply email for this clone.
 
 ## Branches and pull requests
 
@@ -27,9 +26,8 @@ and CI have not been configured.
 
 Use one focused feature branch and pull request per execution slice. Branches
 use `feature/slice-<number>-<purpose>`, for example
-`feature/slice-3-data-partition-freeze`. Do not add a `codex` prefix.
-Target `main` and include the slice number,
-changed behavior, validation and remaining gates in the PR description.
+`feature/slice-3-data-partition-freeze`. Target `main` and include the slice number,
+changed behavior, validation, and remaining gates in the PR description.
 
 Start independent slices from current `main`; parallel work uses separate branches.
 When a slice depends on an unmerged contract/change, state that dependency explicitly.
